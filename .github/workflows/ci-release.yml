@@ -1,0 +1,145 @@
+name: CI & Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Format, Clippy & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Run clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test
+
+  build-musl:
+    name: Build static musl binary
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install musl-tools
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Install Rust toolchain with musl target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release --target x86_64-unknown-linux-musl
+
+      - name: Package binary and checksum
+        run: |
+          mkdir -p dist
+          cp target/x86_64-unknown-linux-musl/release/gustavo-hub dist/gustavo-hub-linux-amd64
+          (cd dist && sha256sum gustavo-hub-linux-amd64 > gustavo-hub-linux-amd64.sha256)
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gustavo-hub-linux-amd64
+          path: |
+            dist/gustavo-hub-linux-amd64
+            dist/gustavo-hub-linux-amd64.sha256
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/gustavo-hub-linux-amd64
+            dist/gustavo-hub-linux-amd64.sha256
+
+  deploy:
+    name: Deploy to target VM
+    needs: build-musl
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check deploy secrets
+        id: secrets_check
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -n "$DEPLOY_HOST" ] && [ -n "$DEPLOY_SSH_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download build artifacts
+        if: steps.secrets_check.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: gustavo-hub-linux-amd64
+          path: dist
+
+      - name: Deploy via SSH with health-check and rollback
+        if: steps.secrets_check.outputs.enabled == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'ubuntu' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+          REMOTE_DIR="/opt/gustavo-hub/releases/${RELEASE_SHA}"
+          ssh -i ~/.ssh/deploy_key "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${REMOTE_DIR}'"
+          scp -i ~/.ssh/deploy_key dist/gustavo-hub-linux-amd64 dist/gustavo-hub-linux-amd64.sha256 "${DEPLOY_USER}@${DEPLOY_HOST}:${REMOTE_DIR}/"
+
+          ssh -i ~/.ssh/deploy_key "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
+          set -euo pipefail
+          cd "${REMOTE_DIR}"
+          sha256sum -c gustavo-hub-linux-amd64.sha256
+          chmod +x gustavo-hub-linux-amd64
+
+          PREV_TARGET=\$(readlink -f /opt/gustavo-hub/current || true)
+          ln -sfn "${REMOTE_DIR}/gustavo-hub-linux-amd64" /opt/gustavo-hub/current
+          sudo systemctl restart gustavo-hub
+
+          sleep 2
+          if ! curl -sf http://127.0.0.1:8000/api/system > /dev/null; then
+            echo "Health check failed; rolling back..."
+            if [ -n "\$PREV_TARGET" ]; then
+              ln -sfn "\$PREV_TARGET" /opt/gustavo-hub/current
+              sudo systemctl restart gustavo-hub
+            fi
+            exit 1
+          fi
+          echo "Deploy succeeded for ${RELEASE_SHA}"
+          EOF
