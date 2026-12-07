@@ -1,17 +1,45 @@
-use axum::{response::Html, routing::get, Router};
+use axum::{
+    http::{header, StatusCode},
+    response::{Html, IntoResponse},
+    routing::get,
+    Router,
+};
 
 mod routes;
 
 const INDEX_HTML: &str = include_str!("../static/index.html");
+const APP_CSS: &str = include_str!("../static/app.css");
+const APP_JS: &str = include_str!("../static/app.js");
 
 pub fn app_router() -> Router {
     Router::new()
         .route("/", get(index))
+        .route("/static/app.css", get(app_css))
+        .route("/static/app.js", get(app_js))
         .nest("/api", routes::api_router())
 }
 
 async fn index() -> Html<&'static str> {
     Html(INDEX_HTML)
+}
+
+async fn app_css() -> impl IntoResponse {
+    (
+        StatusCode::OK,
+        [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
+        APP_CSS,
+    )
+}
+
+async fn app_js() -> impl IntoResponse {
+    (
+        StatusCode::OK,
+        [(
+            header::CONTENT_TYPE,
+            "application/javascript; charset=utf-8",
+        )],
+        APP_JS,
+    )
 }
 
 #[tokio::main]
@@ -138,5 +166,27 @@ mod tests {
         assert!(!services.is_empty());
         assert!(services[0]["name"].is_string());
         assert!(services[0]["status"].is_string());
+    }
+
+    #[tokio::test]
+    async fn get_static_assets_return_ok() {
+        for (path, expected_ct) in [
+            ("/static/app.css", "text/css"),
+            ("/static/app.js", "application/javascript"),
+        ] {
+            let res = app_router()
+                .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+
+            assert_eq!(res.status(), StatusCode::OK);
+            let ct = res
+                .headers()
+                .get(header::CONTENT_TYPE)
+                .unwrap()
+                .to_str()
+                .unwrap();
+            assert!(ct.contains(expected_ct));
+        }
     }
 }

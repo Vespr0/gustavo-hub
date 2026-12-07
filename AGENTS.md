@@ -25,7 +25,9 @@ gustavo-hub/
 │   ├── deploy.ps1              # Windows: verify + push main (+ optional -Tag vX.Y.Z)
 │   └── deploy.sh               # Linux/macOS: verify + push main (+ optional --tag vX.Y.Z)
 ├── static/
-│   └── index.html              # Embedded UI (include_str!("../static/index.html"))
+│   ├── index.html              # Embedded UI shell using Pico CSS (include_str!)
+│   ├── app.css                 # Minimal layout & status badge overrides
+│   └── app.js                  # Dashboard polling & DOM updates
 ├── src/
 │   ├── main.rs                 # Entrypoint, static HTML serving, graceful shutdown, router tests
 │   └── routes/
@@ -62,9 +64,9 @@ Or use the cross-platform helper scripts:
      // or .nest("/<module>", <module>::router())
      ```
 3. **Add a router test** in `src/main.rs` (using `tower::ServiceExt::oneshot`) verifying `StatusCode::OK` and the JSON shape.
-4. **Add a matching card** in `static/index.html`:
-   - Add a `<section class="card">` inside `<main class="dashboard-grid">`.
-   - Fetch `/api/<module>` in `<script>` on a `setInterval` (or alongside `refreshSystem`) and update the card DOM.
+4. **Add a matching card** in `static/index.html` and `static/app.js`:
+   - Add an `<article>` card inside `<div class="dashboard-grid">` in `static/index.html`.
+   - Fetch `/api/<module>` in `static/app.js` on a `setInterval` (or alongside `refreshSystem`) and update the card DOM.
 5. **Verify** with `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and `cargo test`.
 
 ## Deploy, Health-Check & Rollback Conventions

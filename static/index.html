@@ -1,438 +1,80 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gustavo Hub</title>
-  <style>
-    :root {
-      --bg: #0d1117;
-      --surface: #161b22;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #58a6ff;
-      --ok: #3fb950;
-      --warn: #d29922;
-      --bad: #f85149;
-      --unknown: #6e7681;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 1.5rem;
-    }
-
-    header {
-      max-width: 1200px;
-      margin: 0 auto 1.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      padding-bottom: 1rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .title-group h1 {
-      font-size: 1.4rem;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-
-    .title-group .subtitle {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .meta {
-      display: flex;
-      gap: 1rem;
-      align-items: center;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.2rem 0.6rem;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 0.78rem;
-      color: var(--text);
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--ok);
-    }
-
-    .dot.error {
-      background: var(--bad);
-    }
-
-    .dashboard-grid {
-      max-width: 1200px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 1rem;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.15rem 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.9rem;
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .card-title {
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .card-sub {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .metric-row {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-    }
-
-    .metric-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.84rem;
-    }
-
-    .metric-label span:last-child {
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .bar-track {
-      height: 8px;
-      width: 100%;
-      background: #21262d;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .bar-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      border-radius: 999px;
-      transition: width 0.3s ease, background-color 0.3s ease;
-    }
-
-    .bar-fill.warn {
-      background: var(--warn);
-    }
-
-    .bar-fill.bad {
-      background: var(--bad);
-    }
-
-    .kv-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.65rem;
-    }
-
-    .kv-item {
-      background: #0d1117;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.6rem 0.75rem;
-    }
-
-    .kv-key {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-    }
-
-    .kv-val {
-      font-size: 0.95rem;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      margin-top: 0.15rem;
-    }
-
-    .service-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .service-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.45rem 0.65rem;
-      background: #0d1117;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      font-size: 0.84rem;
-    }
-
-    .service-name {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.8rem;
-    }
-
-    .badge {
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      text-transform: lowercase;
-    }
-
-    .badge.active {
-      background: rgba(63, 185, 80, 0.15);
-      color: var(--ok);
-      border: 1px solid rgba(63, 185, 80, 0.35);
-    }
-
-    .badge.inactive,
-    .badge.failed {
-      background: rgba(248, 81, 73, 0.15);
-      color: var(--bad);
-      border: 1px solid rgba(248, 81, 73, 0.35);
-    }
-
-    .badge.activating,
-    .badge.deactivating {
-      background: rgba(210, 153, 34, 0.15);
-      color: var(--warn);
-      border: 1px solid rgba(210, 153, 34, 0.35);
-    }
-
-    .badge.unknown {
-      background: rgba(110, 118, 129, 0.15);
-      color: var(--unknown);
-      border: 1px solid rgba(110, 118, 129, 0.35);
-    }
-  </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
+  <link rel="stylesheet" href="/static/app.css" />
 </head>
 <body>
-  <header>
-    <div class="title-group">
-      <h1>Gustavo Hub</h1>
-      <div class="subtitle" id="host-subtitle">Connecting...</div>
-    </div>
-    <div class="meta">
-      <span class="pill">
-        <span class="dot" id="conn-dot"></span>
-        <span id="conn-text">Live (3s)</span>
-      </span>
-      <span id="last-updated">--:--:--</span>
-    </div>
-  </header>
-
-  <main class="dashboard-grid">
-    <section class="card">
-      <div class="card-header">
-        <span class="card-title">System Resources</span>
-        <span class="card-sub" id="cores-label">- cores</span>
+  <main class="container">
+    <header class="topbar">
+      <div>
+        <h1>Gustavo Hub</h1>
+        <small id="host-subtitle">Connecting...</small>
       </div>
+      <small id="conn-status">Connecting...</small>
+    </header>
 
-      <div class="metric-row">
-        <div class="metric-label">
+    <div class="dashboard-grid">
+      <article>
+        <header>
+          <strong>System Resources</strong>
+          <small id="cores-label" style="float: right;">- cores</small>
+        </header>
+
+        <div class="metric-head">
           <span>CPU</span>
           <span id="cpu-text">0%</span>
         </div>
-        <div class="bar-track"><div class="bar-fill" id="cpu-bar"></div></div>
-      </div>
+        <progress id="cpu-bar" value="0" max="100"></progress>
 
-      <div class="metric-row">
-        <div class="metric-label">
+        <div class="metric-head">
           <span>Memory</span>
           <span id="mem-text">0 / 0 MB</span>
         </div>
-        <div class="bar-track"><div class="bar-fill" id="mem-bar"></div></div>
-      </div>
+        <progress id="mem-bar" value="0" max="100"></progress>
 
-      <div class="metric-row">
-        <div class="metric-label">
+        <div class="metric-head">
           <span>Swap</span>
           <span id="swap-text">0 / 0 MB</span>
         </div>
-        <div class="bar-track"><div class="bar-fill" id="swap-bar"></div></div>
-      </div>
+        <progress id="swap-bar" value="0" max="100"></progress>
 
-      <div class="metric-row">
-        <div class="metric-label">
+        <div class="metric-head">
           <span id="disk-label">Disk (/)</span>
           <span id="disk-text">0 / 0 GB</span>
         </div>
-        <div class="bar-track"><div class="bar-fill" id="disk-bar"></div></div>
-      </div>
-    </section>
+        <progress id="disk-bar" value="0" max="100"></progress>
+      </article>
 
-    <section class="card">
-      <div class="card-header">
-        <span class="card-title">Host &amp; Load</span>
-        <span class="card-sub">Linux / Micro VM</span>
-      </div>
-      <div class="kv-grid">
-        <div class="kv-item">
-          <div class="kv-key">Hostname</div>
-          <div class="kv-val" id="kv-hostname">-</div>
-        </div>
-        <div class="kv-item">
-          <div class="kv-key">Uptime</div>
-          <div class="kv-val" id="kv-uptime">-</div>
-        </div>
-        <div class="kv-item">
-          <div class="kv-key">Load (1m / 5m / 15m)</div>
-          <div class="kv-val" id="kv-load">-</div>
-        </div>
-        <div class="kv-item">
-          <div class="kv-key">Available RAM</div>
-          <div class="kv-val" id="kv-avail">-</div>
-        </div>
-      </div>
-    </section>
+      <article>
+        <header><strong>Host &amp; Load</strong></header>
+        <table>
+          <tbody>
+            <tr><th>Hostname</th><td id="kv-hostname">-</td></tr>
+            <tr><th>Uptime</th><td id="kv-uptime">-</td></tr>
+            <tr><th>Load (1m / 5m / 15m)</th><td id="kv-load">-</td></tr>
+            <tr><th>Available RAM</th><td id="kv-avail">-</td></tr>
+          </tbody>
+        </table>
+      </article>
 
-    <section class="card">
-      <div class="card-header">
-        <span class="card-title">Systemd Units</span>
-        <span class="card-sub" id="svc-summary">-</span>
-      </div>
-      <div class="service-list" id="service-list">
-        <div class="service-item">
-          <span class="service-name">Loading...</span>
-        </div>
-      </div>
-    </section>
+      <article>
+        <header>
+          <strong>Systemd Units</strong>
+          <small id="svc-summary" style="float: right;">-</small>
+        </header>
+        <table>
+          <tbody id="service-list">
+            <tr><td colspan="2">Loading...</td></tr>
+          </tbody>
+        </table>
+      </article>
+    </div>
   </main>
 
-  <script>
-    function setBar(id, percent) {
-      const el = document.getElementById(id);
-      const clamped = Math.max(0, Math.min(100, percent || 0));
-      el.style.width = clamped.toFixed(1) + "%";
-      el.classList.remove("warn", "bad");
-      if (clamped >= 90) {
-        el.classList.add("bad");
-      } else if (clamped >= 75) {
-        el.classList.add("warn");
-      }
-    }
-
-    function badgeClass(status) {
-      if (status === "active") return "active";
-      if (status === "inactive" || status === "failed") return "inactive";
-      if (status === "activating" || status === "deactivating") return "activating";
-      return "unknown";
-    }
-
-    async function refreshSystem() {
-      const dot = document.getElementById("conn-dot");
-      const connText = document.getElementById("conn-text");
-
-      try {
-        const res = await fetch("/api/system", { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-
-        dot.classList.remove("error");
-        connText.textContent = "Live (3s)";
-
-        document.getElementById("host-subtitle").textContent =
-          `${data.hostname} • uptime ${data.uptime_human}`;
-        document.getElementById("last-updated").textContent =
-          new Date(data.timestamp * 1000).toLocaleTimeString();
-
-        document.getElementById("cores-label").textContent =
-          `${data.cpu.cores} ${data.cpu.cores === 1 ? "core" : "cores"}`;
-        document.getElementById("cpu-text").textContent =
-          `${data.cpu.percent.toFixed(1)}%`;
-        setBar("cpu-bar", data.cpu.percent);
-
-        document.getElementById("mem-text").textContent =
-          `${data.memory.used_mb.toFixed(0)} / ${data.memory.total_mb.toFixed(0)} MB (${data.memory.percent.toFixed(1)}%)`;
-        setBar("mem-bar", data.memory.percent);
-
-        document.getElementById("swap-text").textContent =
-          `${data.swap.used_mb.toFixed(0)} / ${data.swap.total_mb.toFixed(0)} MB (${data.swap.percent.toFixed(1)}%)`;
-        setBar("swap-bar", data.swap.percent);
-
-        document.getElementById("disk-label").textContent =
-          `Disk (${data.disk.mount})`;
-        document.getElementById("disk-text").textContent =
-          `${data.disk.used_gb.toFixed(1)} / ${data.disk.total_gb.toFixed(1)} GB (${data.disk.percent.toFixed(1)}%)`;
-        setBar("disk-bar", data.disk.percent);
-
-        document.getElementById("kv-hostname").textContent = data.hostname;
-        document.getElementById("kv-uptime").textContent = data.uptime_human;
-        document.getElementById("kv-load").textContent =
-          data.cpu.load_avg.map((n) => n.toFixed(2)).join(" / ");
-        document.getElementById("kv-avail").textContent =
-          `${data.memory.available_mb.toFixed(0)} MB`;
-
-        const list = document.getElementById("service-list");
-        list.innerHTML = "";
-        let activeCount = 0;
-        for (const svc of data.services) {
-          if (svc.status === "active") activeCount++;
-          const row = document.createElement("div");
-          row.className = "service-item";
-
-          const name = document.createElement("span");
-          name.className = "service-name";
-          name.textContent = svc.name;
-
-          const badge = document.createElement("span");
-          badge.className = "badge " + badgeClass(svc.status);
-          badge.textContent = svc.status;
-
-          row.appendChild(name);
-          row.appendChild(badge);
-          list.appendChild(row);
-        }
-        document.getElementById("svc-summary").textContent =
-          `${activeCount}/${data.services.length} active`;
-      } catch (err) {
-        dot.classList.add("error");
-        connText.textContent = "Disconnected";
-      }
-    }
-
-    refreshSystem();
-    setInterval(refreshSystem, 3000);
-  </script>
+  <script src="/static/app.js"></script>
 </body>
 </html>
