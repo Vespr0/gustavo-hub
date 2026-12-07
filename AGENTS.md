@@ -19,6 +19,11 @@ gustavo-hub/
 ├── Cargo.toml                  # Rust manifest + LTO/strip release profile
 ├── Makefile                    # Local dev & check shortcuts
 ├── AGENTS.md                   # This file
+├── scripts/
+│   ├── develop.ps1             # Windows: fmt/clippy/test (+ optional -Fix, -Run)
+│   ├── develop.sh              # Linux/macOS: fmt/clippy/test (+ optional --fix, --run)
+│   ├── deploy.ps1              # Windows: verify + push main (+ optional -Tag vX.Y.Z)
+│   └── deploy.sh               # Linux/macOS: verify + push main (+ optional --tag vX.Y.Z)
 ├── static/
 │   └── index.html              # Embedded UI (include_str!("../static/index.html"))
 ├── src/
@@ -40,7 +45,9 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-Or via `make check`.
+Or use the cross-platform helper scripts:
+- **Windows (PowerShell):** `.\scripts\develop.ps1` (supports `-Fix`, `-Run`) and `.\scripts\deploy.ps1` (supports `-Tag vX.Y.Z`)
+- **Linux/macOS:** `./scripts/develop.sh` (supports `--fix`, `--run`) and `./scripts/deploy.sh` (supports `--tag vX.Y.Z`), or `make check` / `make develop` / `make deploy`.
 
 ## How to Add a New `/api/<module>` Route & Dashboard Card
 
