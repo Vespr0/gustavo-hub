@@ -77,3 +77,56 @@ article table code {
   background: rgba(110, 118, 129, 0.2);
   color: #8b949e;
 }
+
+.badge-studio {
+  background: rgba(56, 139, 253, 0.2);
+  color: #58a6ff;
+}
+
+.roblox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 0.85rem;
+  margin-top: 0.85rem;
+  align-items: start;
+}
+
+.card-header-flex {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.muted-inline {
+  margin-left: 0.5rem;
+  opacity: 0.75;
+}
+
+.compact-select {
+  width: auto;
+  margin: 0;
+  padding: 0.2rem 2rem 0.2rem 0.55rem;
+  font-size: 0.8rem;
+  height: auto;
+}
+
+.table-scroll {
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.player-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.2rem;
+}
+
+.player-chip {
+  font-size: 0.74rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+}

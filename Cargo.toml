@@ -9,7 +9,7 @@ axum = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sysinfo = "0.33"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "process", "sync", "time", "net"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "process", "sync", "time", "net", "fs", "io-util"] }
 
 [dev-dependencies]
 http-body-util = "0.1"

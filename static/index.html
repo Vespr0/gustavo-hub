@@ -73,6 +73,62 @@
         </table>
       </article>
     </div>
+
+    <div class="roblox-grid">
+      <article>
+        <header class="card-header-flex">
+          <div>
+            <strong>Game Servers</strong>
+            <small id="roblox-summary" class="muted-inline">0 active • 0 players</small>
+          </div>
+          <select id="roblox-filter" aria-label="Environment filter" class="compact-select">
+            <option value="all">All (Live + Studio)</option>
+            <option value="live">Live Only</option>
+            <option value="studio">Studio Only</option>
+          </select>
+        </header>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Server</th>
+                <th>Env</th>
+                <th>Phase / Level</th>
+                <th>Players</th>
+                <th>Seen</th>
+              </tr>
+            </thead>
+            <tbody id="roblox-server-list">
+              <tr><td colspan="5">No active servers reported</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article>
+        <header class="card-header-flex">
+          <div>
+            <strong>Recent Joins &amp; Activity</strong>
+            <small id="roblox-events-summary" class="muted-inline">0 events</small>
+          </div>
+        </header>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Event</th>
+                <th>Player</th>
+                <th>Context</th>
+              </tr>
+            </thead>
+            <tbody id="roblox-event-list">
+              <tr><td colspan="4">No events yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </div>
   </main>
 
   <script src="/static/app.js"></script>

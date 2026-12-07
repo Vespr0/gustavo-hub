@@ -189,4 +189,189 @@ mod tests {
             assert!(ct.contains(expected_ct));
         }
     }
+
+    #[tokio::test]
+    async fn roblox_auth_and_heartbeat_and_events_flow() {
+        use crate::routes::roblox::{
+            roblox_router_with_state, servers_router_with_state, unix_secs_to_date_string,
+            RobloxHubConfig, RobloxHubState,
+        };
+        use std::sync::Arc;
+
+        assert_eq!(unix_secs_to_date_string(0), "1970-01-01");
+        assert_eq!(unix_secs_to_date_string(1_733_580_000), "2024-12-07");
+
+        let temp_dir = std::env::temp_dir().join(format!(
+            "gustavo-hub-test-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+
+        let state = Arc::new(RobloxHubState::new(RobloxHubConfig {
+            api_token: Some("secret-test-token".to_string()),
+            data_dir: temp_dir.clone(),
+            retention_days: 30,
+        }));
+
+        let app = Router::new().nest(
+            "/api",
+            Router::new()
+                .merge(servers_router_with_state(state.clone()))
+                .nest("/roblox", roblox_router_with_state(state.clone())),
+        );
+
+        // 1. Missing token -> 401
+        let unauth = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/roblox/heartbeat")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"server_id":"srv-1","place_id":10}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unauth.status(), StatusCode::UNAUTHORIZED);
+
+        // 2. Heartbeat with X-Api-Key -> 200
+        let hb_ok = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/roblox/heartbeat")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .header("x-api-key", "secret-test-token")
+                    .body(Body::from(
+                        r#"{
+                            "server_id":"srv-live-1",
+                            "place_id":999,
+                            "is_private_server":true,
+                            "is_studio":false,
+                            "phase":"InGame",
+                            "level":"CTF",
+                            "player_count":1,
+                            "players":[{"user_id":42,"name":"Vespr","display_name":"Vespr"}],
+                            "uptime_sec":15
+                        }"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(hb_ok.status(), StatusCode::OK);
+
+        // 3. Batched events with Authorization: Bearer -> 200 and persisted
+        let ev_ok = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/roblox/events")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::AUTHORIZATION, "Bearer secret-test-token")
+                    .body(Body::from(
+                        r#"{
+                            "server_id":"srv-live-1",
+                            "place_id":999,
+                            "is_studio":false,
+                            "events":[
+                                {"type":"player_join","user_id":42,"name":"Vespr","display_name":"Vespr","phase":"Lobby","level":"MainMenuMap"}
+                            ]
+                        }"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(ev_ok.status(), StatusCode::OK);
+
+        // 4. Dashboard GET /api/servers reflects server + join event
+        let dash = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/servers")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(dash.status(), StatusCode::OK);
+        let dash_body = dash.into_body().collect().await.unwrap().to_bytes();
+        let dash_json: Value = serde_json::from_slice(&dash_body).unwrap();
+        assert_eq!(dash_json["active_server_count"], 1);
+        assert_eq!(dash_json["live_server_count"], 1);
+        assert_eq!(dash_json["studio_server_count"], 0);
+        assert_eq!(dash_json["total_players"], 1);
+        assert_eq!(dash_json["servers"][0]["server_id"], "srv-live-1");
+        assert_eq!(dash_json["recent_events"][0]["type"], "player_join");
+        assert_eq!(dash_json["recent_events"][0]["name"], "Vespr");
+
+        // 5. Heartbeat with closing: true removes server
+        let close_ok = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/roblox/heartbeat")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .header("x-api-key", "secret-test-token")
+                    .body(Body::from(
+                        r#"{"server_id":"srv-live-1","place_id":999,"closing":true}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(close_ok.status(), StatusCode::OK);
+
+        let dash_after = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/servers")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let dash_after_body = dash_after.into_body().collect().await.unwrap().to_bytes();
+        let dash_after_json: Value = serde_json::from_slice(&dash_after_body).unwrap();
+        assert_eq!(dash_after_json["active_server_count"], 0);
+        assert_eq!(dash_after_json["total_players"], 0);
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+
+    #[tokio::test]
+    async fn roblox_unconfigured_token_returns_503() {
+        use crate::routes::roblox::{roblox_router_with_state, RobloxHubConfig, RobloxHubState};
+        use std::sync::Arc;
+
+        let temp_dir = std::env::temp_dir().join("gustavo-hub-test-unconfigured");
+        let state = Arc::new(RobloxHubState::new(RobloxHubConfig {
+            api_token: None,
+            data_dir: temp_dir,
+            retention_days: 30,
+        }));
+        let app = Router::new().nest("/api/roblox", roblox_router_with_state(state));
+
+        let res = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/roblox/heartbeat")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .header("x-api-key", "anything")
+                    .body(Body::from(r#"{"server_id":"s1","place_id":1}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::SERVICE_UNAVAILABLE);
+    }
 }
