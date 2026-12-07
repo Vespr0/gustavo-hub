@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 if (-not $SkipChecks) {
-    & (Join-Path $PSScriptRoot "develop.ps1")
+    & (Join-Path $PSScriptRoot "develop.ps1") -CheckOnly
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 

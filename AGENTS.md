@@ -20,8 +20,8 @@ gustavo-hub/
 ├── Makefile                    # Local dev & check shortcuts
 ├── AGENTS.md                   # This file
 ├── scripts/
-│   ├── develop.ps1             # Windows: fmt/clippy/test (+ optional -Fix, -Run)
-│   ├── develop.sh              # Linux/macOS: fmt/clippy/test (+ optional --fix, --run)
+│   ├── develop.ps1             # Windows: fmt/clippy/test + cargo run (-CheckOnly, -Fix)
+│   ├── develop.sh              # Linux/macOS: fmt/clippy/test + cargo run (--check-only, --fix)
 │   ├── deploy.ps1              # Windows: verify + push main (+ optional -Tag vX.Y.Z)
 │   └── deploy.sh               # Linux/macOS: verify + push main (+ optional --tag vX.Y.Z)
 ├── static/
@@ -46,8 +46,8 @@ cargo test
 ```
 
 Or use the cross-platform helper scripts:
-- **Windows (PowerShell):** `.\scripts\develop.ps1` (supports `-Fix`, `-Run`) and `.\scripts\deploy.ps1` (supports `-Tag vX.Y.Z`)
-- **Linux/macOS:** `./scripts/develop.sh` (supports `--fix`, `--run`) and `./scripts/deploy.sh` (supports `--tag vX.Y.Z`), or `make check` / `make develop` / `make deploy`.
+- **Windows (PowerShell):** `.\scripts\develop.ps1` (supports `-Fix`, `-CheckOnly`) and `.\scripts\deploy.ps1` (supports `-Tag vX.Y.Z`)
+- **Linux/macOS:** `./scripts/develop.sh` (supports `--fix`, `--check-only`) and `./scripts/deploy.sh` (supports `--tag vX.Y.Z`), or `make check` / `make develop` / `make deploy`.
 
 ## How to Add a New `/api/<module>` Route & Dashboard Card
 

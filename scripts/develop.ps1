@@ -1,6 +1,6 @@
 param(
     [switch]$Fix,
-    [switch]$Run
+    [switch]$CheckOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,7 +30,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "==> All local checks passed." -ForegroundColor Green
 
-if ($Run) {
+if (-not $CheckOnly) {
     Write-Host "==> Starting gustavo-hub..." -ForegroundColor Cyan
     cargo run
     exit $LASTEXITCODE

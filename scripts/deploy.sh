@@ -34,7 +34,7 @@ done
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [ "$SKIP_CHECKS" = false ]; then
-  "$SCRIPT_DIR/develop.sh"
+  "$SCRIPT_DIR/develop.sh" --check-only
 fi
 
 if [ -n "$(git status --porcelain)" ]; then

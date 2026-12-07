@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-RUN_SERVER=false
+RUN_SERVER=true
 FIX_FMT=false
 
 for arg in "$@"; do
   case "$arg" in
-    --run) RUN_SERVER=true ;;
+    --check-only) RUN_SERVER=false ;;
     --fix) FIX_FMT=true ;;
     -h|--help)
-      echo "Usage: $0 [--fix] [--run]"
-      echo "  --fix   Run 'cargo fmt' before checks"
-      echo "  --run   Start local dev server ('cargo run') after checks pass"
+      echo "Usage: $0 [--fix] [--check-only]"
+      echo "  --fix         Run 'cargo fmt' before checks"
+      echo "  --check-only  Run checks/tests only without starting 'cargo run'"
       exit 0
       ;;
     *)
